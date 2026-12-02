@@ -46,6 +46,13 @@ const devOrigins = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The profile photo is resized in the browser, but a data URL still makes the
+  // server action payload larger than the 1MB default.
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "2mb",
+    },
+  },
   allowedDevOrigins: Array.from(new Set(devOrigins)),
   async headers() {
     return [

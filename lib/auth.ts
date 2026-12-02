@@ -142,6 +142,19 @@ export const auth = betterAuth({
         // Never expose it in user/session responses.
         returned: false,
       },
+      // Student/seeker profile. These are ordinary profile fields, not
+      // permissions. `input: false` keeps them off the generic Better Auth
+      // update endpoint so every write goes through the validated
+      // PATCH /users/me/profile route in the Express API.
+      headline: { type: "string", required: false, input: false },
+      phone: { type: "string", required: false, input: false },
+      location: { type: "string", required: false, input: false },
+      bio: { type: "string", required: false, input: false },
+      skills: { type: "string", required: false, input: false },
+      portfolioUrl: { type: "string", required: false, input: false },
+      linkedinUrl: { type: "string", required: false, input: false },
+      githubUrl: { type: "string", required: false, input: false },
+      resumeUrl: { type: "string", required: false, input: false },
     },
   },
   databaseHooks: {
