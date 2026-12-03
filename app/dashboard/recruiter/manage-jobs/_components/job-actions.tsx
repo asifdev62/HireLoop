@@ -1,8 +1,8 @@
 "use client"
 
 /**
- * The three-dot menu on every job row.
- * It opens a small dropdown with View / Update / Delete.
+ * Row actions for Manage Jobs: quick Update & Delete buttons plus the
+ * three-dot dropdown (View Details, View Applications, Update Job, Delete Job).
  */
 
 import Link from "next/link"
@@ -15,21 +15,24 @@ import type { Job } from "../../_data/jobData"
 type JobActionsProps = {
   job: Job
   onView: (job: Job) => void
-  onDelete: (id: string) => Promise<boolean>
+  onEdit: (job: Job) => void
+  onRequestDelete: (job: Job) => void
 }
 
-export function JobActions({ job, onView, onDelete }: JobActionsProps) {
+export function JobActions({
+  job,
+  onView,
+  onEdit,
+  onRequestDelete,
+}: JobActionsProps) {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const [menu, setMenu] = useState<{ top: number; right: number } | null>(null)
-  const [deleting, setDeleting] = useState(false)
 
   const jobId = job._id || job.id
-  const updateHref = jobId ? `/dashboard/recruiter/edit-jobs/${jobId}` : "#"
   const applicationsHref = jobId
     ? `/dashboard/recruiter/applications?jobId=${jobId}`
     : "#"
 
-  // Close the menu when the page scrolls or the window is resized.
   useEffect(() => {
     if (!menu) return
 
@@ -53,7 +56,6 @@ export function JobActions({ job, onView, onDelete }: JobActionsProps) {
     }
 
     const rect = buttonRef.current?.getBoundingClientRect()
-
     if (!rect) return
 
     const menuHeight = 206
@@ -63,29 +65,6 @@ export function JobActions({ job, onView, onDelete }: JobActionsProps) {
       top: openUp ? rect.top - menuHeight - 6 : rect.bottom + 6,
       right: Math.max(8, window.innerWidth - rect.right),
     })
-  }
-
-  async function handleDelete() {
-    if (!jobId) {
-      toast.add({
-        title: "Job ID Not Found!",
-        description: "This job ID could not be found.",
-        type: "error",
-      })
-      return
-    }
-
-    setDeleting(true)
-
-    try {
-      const success = await onDelete(jobId)
-
-      if (success) {
-        setMenu(null)
-      }
-    } finally {
-      setDeleting(false)
-    }
   }
 
   return (
@@ -105,7 +84,6 @@ export function JobActions({ job, onView, onDelete }: JobActionsProps) {
 
       {menu && (
         <>
-          {/* Clicking anywhere outside closes the menu. */}
           <button
             type="button"
             aria-label="Close menu"
@@ -116,7 +94,7 @@ export function JobActions({ job, onView, onDelete }: JobActionsProps) {
           <div
             role="menu"
             style={{ top: menu.top, right: menu.right }}
-            className="fixed z-50 w-44 rounded-xl border border-white/10 bg-[#18181B] p-1.5 shadow-2xl shadow-black/50"
+            className="fixed z-50 w-48 rounded-xl border border-white/10 bg-[#14141B] p-1.5 shadow-2xl shadow-black/60"
           >
             <button
               type="button"
@@ -125,9 +103,9 @@ export function JobActions({ job, onView, onDelete }: JobActionsProps) {
                 setMenu(null)
                 onView(job)
               }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"
             >
-              <Eye className="size-4" aria-hidden="true" />
+              <Eye className="size-3.5" aria-hidden="true" />
               View Details
             </button>
 
@@ -144,48 +122,40 @@ export function JobActions({ job, onView, onDelete }: JobActionsProps) {
                   })
                   return
                 }
-
                 setMenu(null)
               }}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
+              className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"
             >
-              <Users className="size-4" aria-hidden="true" />
+              <Users className="size-3.5" aria-hidden="true" />
               View Applications
             </Link>
 
-            <Link
-              href={updateHref}
+            <button
+              type="button"
               role="menuitem"
-              onClick={(event) => {
-                if (!jobId) {
-                  event.preventDefault()
-                  toast.add({
-                    title: "Job ID Not Found!",
-                    description: "This job ID could not be found.",
-                    type: "error",
-                  })
-                  return
-                }
-
+              onClick={() => {
                 setMenu(null)
+                onEdit(job)
               }}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-zinc-300 transition hover:bg-white/5 hover:text-white"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-zinc-300 transition hover:bg-white/5 hover:text-white"
             >
-              <Pencil className="size-4" aria-hidden="true" />
+              <Pencil className="size-3.5" aria-hidden="true" />
               Update Job
-            </Link>
+            </button>
 
             <div className="my-1 border-t border-white/[0.07]" />
 
             <button
               type="button"
               role="menuitem"
-              onClick={handleDelete}
-              disabled={deleting}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-red-400 transition hover:bg-red-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+              onClick={() => {
+                setMenu(null)
+                onRequestDelete(job)
+              }}
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-rose-400 transition hover:bg-rose-500/10"
             >
-              <Trash2 className="size-4" aria-hidden="true" />
-              {deleting ? "Deleting..." : "Delete Job"}
+              <Trash2 className="size-3.5" aria-hidden="true" />
+              Delete Job
             </button>
           </div>
         </>

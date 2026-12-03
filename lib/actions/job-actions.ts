@@ -1,5 +1,7 @@
 "use server"
 
+import { revalidatePath } from "next/cache"
+
 import { apiFetch, readApiError, requireSession } from "@/lib/core/server"
 import type { JobData } from "@/lib/actions/jobs"
 
@@ -16,6 +18,13 @@ type JobInsertResult = {
 type JobDeleteResult = {
   acknowledged?: boolean
   deletedCount?: number
+}
+
+type JobUpdateResult = {
+  acknowledged?: boolean
+  matchedCount?: number
+  modifiedCount?: number
+  job?: Record<string, unknown>
 }
 
 function assertObjectId(value: unknown, label: string): string {
@@ -109,7 +118,69 @@ export async function createJobAction(
     throw new Error(await readApiError(response, "Could not create the job"))
   }
 
-  return response.json()
+  const result = (await response.json()) as JobInsertResult
+  revalidatePath("/dashboard/recruiter")
+  revalidatePath("/dashboard/recruiter/manage-jobs")
+  revalidatePath("/browse-jobs")
+  return result
+}
+
+/** Updates one of the signed-in recruiter's jobs. */
+export async function updateJobAction(
+  jobId: string,
+  data: JobData
+): Promise<JobUpdateResult> {
+  const session = await requireSession()
+
+  if (session.user.role !== "recruiter" && session.user.role !== "admin") {
+    throw new Error("You are not allowed to update jobs")
+  }
+
+  const id = assertObjectId(jobId, "job id")
+
+  const response = await apiFetch(`/jobs/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(toJobPayload(data)),
+  })
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Could not update the job"))
+  }
+
+  const result = (await response.json()) as JobUpdateResult
+  revalidatePath("/dashboard/recruiter")
+  revalidatePath("/dashboard/recruiter/manage-jobs")
+  revalidatePath(`/dashboard/recruiter/edit-jobs/${id}`)
+  revalidatePath("/browse-jobs")
+  revalidatePath(`/browse-jobs/${id}`)
+  return result
+}
+
+/** Fetches a single job owned by the signed-in recruiter (or any job for admin). */
+export async function getMyJobByIdAction(jobId: string) {
+  const session = await requireSession()
+
+  if (session.user.role !== "recruiter" && session.user.role !== "admin") {
+    throw new Error("You are not allowed to view this job")
+  }
+
+  const id = assertObjectId(jobId, "job id")
+  const response = await apiFetch(`/jobs/${id}`)
+
+  if (!response.ok) {
+    throw new Error(await readApiError(response, "Could not load the job"))
+  }
+
+  const job = (await response.json()) as Record<string, unknown>
+
+  if (
+    session.user.role !== "admin" &&
+    job.recruiterId !== session.user.id
+  ) {
+    throw new Error("You are not allowed to edit this job")
+  }
+
+  return job
 }
 
 /** Deletes one of the signed-in recruiter's jobs. */
@@ -128,7 +199,11 @@ export async function deleteJobAction(jobId: string): Promise<JobDeleteResult> {
     throw new Error(await readApiError(response, "Could not delete the job"))
   }
 
-  return response.json()
+  const result = (await response.json()) as JobDeleteResult
+  revalidatePath("/dashboard/recruiter")
+  revalidatePath("/dashboard/recruiter/manage-jobs")
+  revalidatePath("/browse-jobs")
+  return result
 }
 
 /** Number of jobs owned by the signed-in recruiter. */

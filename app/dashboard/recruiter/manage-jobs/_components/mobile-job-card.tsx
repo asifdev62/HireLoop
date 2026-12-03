@@ -26,34 +26,49 @@ import {
 type MobileJobCardProps = {
   job: Job
   onView: (job: Job) => void
-  onDelete: (id: string) => Promise<boolean>
+  onEdit: (job: Job) => void
+  onRequestDelete: (job: Job) => void
 }
 
-export function MobileJobCard({ job, onView, onDelete }: MobileJobCardProps) {
+export function MobileJobCard({
+  job,
+  onView,
+  onEdit,
+  onRequestDelete,
+}: MobileJobCardProps) {
   const compensation = formatSalary(job)
   const status = getStatus(job)
   const jobId = job._id || job.id
 
   return (
     <li className="p-4 sm:p-5">
-      {/* Title row + actions menu */}
+      {/* Title row + actions */}
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <JobIcon job={job} />
 
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-white">
+            <button
+              type="button"
+              onClick={() => onView(job)}
+              className="truncate text-left text-sm font-medium text-white transition-colors hover:text-[#C3BCFF]"
+            >
               {job.title}
-            </p>
+            </button>
             <p className="mt-0.5 text-[11px] text-[#9B8CFF]">
               {getDepartment(job)}
             </p>
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1.5">
           <StatusBadge status={status} />
-          <JobActions job={job} onView={onView} onDelete={onDelete} />
+          <JobActions
+            job={job}
+            onView={onView}
+            onEdit={onEdit}
+            onRequestDelete={onRequestDelete}
+          />
         </div>
       </div>
 
@@ -84,7 +99,7 @@ export function MobileJobCard({ job, onView, onDelete }: MobileJobCardProps) {
             <Link
               href={`/dashboard/recruiter/applications?jobId=${jobId}`}
               aria-label={`View applications for ${job.title}`}
-              className="inline-flex rounded-md transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[#5C53FE]/60 focus-visible:outline-none"
+              className="inline-flex rounded-md transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-[#7C65FF]/60 focus-visible:outline-none"
             >
               <Applicants count={job.applicants ?? 0} />
             </Link>

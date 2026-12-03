@@ -32,6 +32,8 @@ export type Job = {
   applicants?: number
   status?: string
   postedAgo?: string
+  createdAt?: string
+  updatedAt?: string
 }
 
 /** What the add-job form keeps in React state (salaries are still text). */

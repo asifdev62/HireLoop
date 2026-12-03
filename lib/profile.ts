@@ -18,7 +18,13 @@ export type SeekerProfile = {
   linkedinUrl: string
   githubUrl: string
   resumeUrl: string
+  companyName: string
+  companyWebsite: string
+  companySize: string
+  industry: string
 }
+
+export type UserProfile = SeekerProfile
 
 export const EMPTY_PROFILE: SeekerProfile = {
   name: "",
@@ -32,6 +38,10 @@ export const EMPTY_PROFILE: SeekerProfile = {
   linkedinUrl: "",
   githubUrl: "",
   resumeUrl: "",
+  companyName: "",
+  companyWebsite: "",
+  companySize: "",
+  industry: "",
 }
 
 /** Upper bounds enforced by the server action, mirrored by the form. */
@@ -42,6 +52,9 @@ export const PROFILE_LIMITS = {
   location: 120,
   bio: 1500,
   skills: 500,
+  companyName: 120,
+  companySize: 60,
+  industry: 100,
   url: 2048,
   // Uploaded photos are resized in the browser before they are stored as a
   // data URL, so this cap is only a backstop.
@@ -70,6 +83,18 @@ export const PROFILE_CHECKLIST: { key: keyof SeekerProfile; label: string }[] =
     { key: "resumeUrl", label: "Resume link" },
   ]
 
+export const RECRUITER_PROFILE_CHECKLIST: {
+  key: keyof SeekerProfile
+  label: string
+}[] = [
+  { key: "image", label: "Profile photo" },
+  { key: "headline", label: "Role or title" },
+  { key: "companyName", label: "Company name" },
+  { key: "location", label: "Location" },
+  { key: "bio", label: "About & hiring intro" },
+  { key: "companyWebsite", label: "Company website" },
+]
+
 function readString(value: unknown) {
   return typeof value === "string" ? value : ""
 }
@@ -92,6 +117,10 @@ export function readProfile(
     linkedinUrl: readString(user.linkedinUrl),
     githubUrl: readString(user.githubUrl),
     resumeUrl: readString(user.resumeUrl),
+    companyName: readString(user.companyName),
+    companyWebsite: readString(user.companyWebsite),
+    companySize: readString(user.companySize),
+    industry: readString(user.industry),
   }
 }
 
@@ -104,19 +133,30 @@ export function parseSkills(skills: string, limit = 8) {
     .slice(0, limit)
 }
 
-export function getProfileCompleteness(profile: SeekerProfile) {
-  const missing = PROFILE_CHECKLIST.filter(
-    ({ key }) => !String(profile[key] ?? "").trim()
-  ).map(({ label }) => label)
+function computeCompleteness(
+  profile: SeekerProfile,
+  checklist: { key: keyof SeekerProfile; label: string }[]
+) {
+  const missing = checklist
+    .filter(({ key }) => !String(profile[key] ?? "").trim())
+    .map(({ label }) => label)
 
-  const completed = PROFILE_CHECKLIST.length - missing.length
+  const completed = checklist.length - missing.length
 
   return {
     completed,
-    total: PROFILE_CHECKLIST.length,
+    total: checklist.length,
     missing,
-    percent: Math.round((completed / PROFILE_CHECKLIST.length) * 100),
+    percent: Math.round((completed / checklist.length) * 100),
   }
+}
+
+export function getProfileCompleteness(profile: SeekerProfile) {
+  return computeCompleteness(profile, PROFILE_CHECKLIST)
+}
+
+export function getRecruiterProfileCompleteness(profile: SeekerProfile) {
+  return computeCompleteness(profile, RECRUITER_PROFILE_CHECKLIST)
 }
 
 /** The first word of the name, or a neutral fallback for the greeting. */
@@ -189,5 +229,9 @@ export function sanitizeProfile(input: unknown): SeekerProfile {
     linkedinUrl: safeUrl(cleanText(data.linkedinUrl, PROFILE_LIMITS.url)),
     githubUrl: safeUrl(cleanText(data.githubUrl, PROFILE_LIMITS.url)),
     resumeUrl: safeUrl(cleanText(data.resumeUrl, PROFILE_LIMITS.url)),
+    companyName: cleanText(data.companyName, PROFILE_LIMITS.companyName),
+    companyWebsite: safeUrl(cleanText(data.companyWebsite, PROFILE_LIMITS.url)),
+    companySize: cleanText(data.companySize, PROFILE_LIMITS.companySize),
+    industry: cleanText(data.industry, PROFILE_LIMITS.industry),
   }
 }

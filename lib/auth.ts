@@ -155,6 +155,10 @@ export const auth = betterAuth({
       linkedinUrl: { type: "string", required: false, input: false },
       githubUrl: { type: "string", required: false, input: false },
       resumeUrl: { type: "string", required: false, input: false },
+      companyName: { type: "string", required: false, input: false },
+      companyWebsite: { type: "string", required: false, input: false },
+      companySize: { type: "string", required: false, input: false },
+      industry: { type: "string", required: false, input: false },
     },
   },
   databaseHooks: {

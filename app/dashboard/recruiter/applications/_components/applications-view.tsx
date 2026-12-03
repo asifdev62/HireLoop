@@ -1,13 +1,18 @@
 "use client"
 
+import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { ChevronRight, FileText, Users } from "lucide-react"
+import {
+  BriefcaseBusiness,
+  FileText,
+  LayoutDashboard,
+  Sparkles,
+  Users,
+} from "lucide-react"
 
-import { toast } from "@/components/ui/toast"
 import { TablePagination } from "@/components/table-pagination"
-import { authClient } from "@/lib/auth-client"
-import { getMyJobsAction } from "@/lib/actions/job-actions"
+import { toast } from "@/components/ui/toast"
 import {
   getRecruiterApplicationsAction,
   updateApplicationStatusAction,
@@ -16,6 +21,8 @@ import type {
   ApplicationStatus,
   JobApplication,
 } from "@/lib/actions/applications"
+import { getMyJobsAction } from "@/lib/actions/job-actions"
+import { authClient } from "@/lib/auth-client"
 
 import type { Job } from "../../_data/jobData"
 import {
@@ -28,7 +35,6 @@ import { ApplicationsToolbar } from "./applications-toolbar"
 import { MobileApplicationCard } from "./mobile-application-card"
 
 const PAGE_SIZE = 8
-
 const APPLICATIONS_URL = "/dashboard/recruiter/applications"
 
 export function ApplicationsView() {
@@ -37,13 +43,10 @@ export function ApplicationsView() {
   const { data: session, isPending } = authClient.useSession()
   const recruiterId = session?.user?.id
 
-  // The selected job lives in the URL (?jobId=…), so links from Manage Jobs and
-  // browser back/forward both keep working.
   const jobFilter = searchParams.get("jobId") ?? "all"
 
   const [jobs, setJobs] = useState<Job[]>([])
   const [applications, setApplications] = useState<JobApplication[]>([])
-  // Status choices are local until the database write is added.
   const [statusById, setStatusById] = useState<
     Record<string, ApplicationStatus>
   >({})
@@ -56,11 +59,8 @@ export function ApplicationsView() {
 
   useEffect(() => {
     if (isPending) return
-
-    // Signed-out visitors have nothing to review.
     if (!recruiterId) return
 
-    // Ignore the response if the user changes while it is still loading.
     let active = true
 
     async function loadApplications() {
@@ -68,8 +68,6 @@ export function ApplicationsView() {
       setError(null)
 
       try {
-        // Both calls are server actions: the API scopes jobs and applications
-        // to the signed-in recruiter using the verified session.
         const myJobs = (await getMyJobsAction()) as Job[]
 
         const jobIds = myJobs
@@ -81,7 +79,6 @@ export function ApplicationsView() {
 
         if (active) {
           setJobs(myJobs)
-          // Extra safety net: only keep applications for this recruiter's jobs.
           setApplications(
             data.filter((application) => myJobIds.has(application.jobId))
           )
@@ -109,7 +106,6 @@ export function ApplicationsView() {
     }
   }, [isPending, recruiterId, reloadToken])
 
-  // Search + job filter + the local status overrides, newest application first.
   const rows = useMemo<RecruiterApplication[]>(() => {
     const term = search.trim().toLowerCase()
 
@@ -143,7 +139,6 @@ export function ApplicationsView() {
     currentPage * PAGE_SIZE
   )
 
-  // Signed-out visitors are not loading anything.
   const isLoading = isPending || (loading && Boolean(recruiterId))
   const hasFilters = jobFilter !== "all" || search.trim().length > 0
 
@@ -187,8 +182,6 @@ export function ApplicationsView() {
       return
     }
 
-    // Optimistic update: the dropdown changes immediately and rolls back if
-    // the API call fails.
     setStatusById((previous) => ({ ...previous, [key]: status }))
     setSavingId(key)
 
@@ -200,15 +193,17 @@ export function ApplicationsView() {
         description: `${application.applicantName} is now "${status}".`,
         type: "success",
       })
-    } catch (error) {
-      console.error("Failed to update application status:", error)
+    } catch (updateError) {
+      console.error("Failed to update application status:", updateError)
 
       setStatusById((previous) => ({ ...previous, [key]: previousStatus }))
 
       toast.add({
         title: "Could not update status",
         description:
-          error instanceof Error ? error.message : "Please try again.",
+          updateError instanceof Error
+            ? updateError.message
+            : "Please try again.",
         type: "error",
       })
     } finally {
@@ -218,30 +213,66 @@ export function ApplicationsView() {
 
   return (
     <div className="min-h-screen bg-[#09090B] text-white">
-      <div className="mx-auto w-full max-w-350 px-4 pt-4 pb-6 sm:px-6 lg:px-8 lg:pt-6 lg:pb-8">
-        {/* Header */}
-        <header>
-          <p className="mb-2 flex items-center gap-2 text-xs text-zinc-500">
-            Applicants
-            <ChevronRight className="size-3" aria-hidden="true" />
-            Application Review
-          </p>
+      <div className="mx-auto w-full max-w-[1400px] px-4 pt-4 pb-10 sm:px-6 lg:px-8 lg:pt-6">
+        {/* Hero / Banner matching Manage Jobs */}
+        <section className="relative isolate overflow-hidden rounded-3xl border border-white/[0.08] bg-[#0C0C11] px-5 py-7 sm:px-8 sm:py-9">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,rgba(124,101,255,0.28),transparent_55%),radial-gradient(ellipse_at_80%_120%,rgba(56,189,248,0.18),transparent_60%)]"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 [background-image:linear-gradient(to_right,#ffffff_1px,transparent_1px),linear-gradient(to_bottom,#ffffff_1px,transparent_1px)] [mask-image:radial-gradient(ellipse_at_top,black,transparent_75%)] [background-size:36px_36px] opacity-[0.12]"
+          />
 
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            Job Applications
-          </h1>
+          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#7C65FF]/30 bg-[#7C65FF]/10 px-3 py-1 text-[11px] font-medium text-[#C3BCFF]">
+                <Sparkles className="size-3" aria-hidden="true" />
+                Applications
+              </span>
 
-          <p className="mt-1.5 text-sm text-zinc-400">
-            Review every candidate who applied to your job posts and move them
-            through the hiring pipeline.
-          </p>
-        </header>
+              <h1 className="mt-4 max-w-2xl text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+                Review incoming{" "}
+                <span className="bg-gradient-to-r from-[#C3BCFF] via-[#8B7BFF] to-[#38BDF8] bg-clip-text text-transparent">
+                  job applicants
+                </span>
+                .
+              </h1>
 
-        <div className="mt-6">
+              <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-400">
+                Review every candidate who applied to your job posts, filter by
+                open role, and move applicants through your hiring pipeline.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/dashboard/recruiter"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-xs font-semibold text-zinc-200 transition-colors hover:border-white/25 hover:text-white"
+              >
+                <LayoutDashboard className="size-3.5" aria-hidden="true" />
+                Dashboard
+              </Link>
+
+              <Link
+                href="/dashboard/recruiter/manage-jobs"
+                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#7C65FF] px-4 text-xs font-semibold text-white transition-colors hover:bg-[#6C5CFF] focus-visible:ring-2 focus-visible:ring-[#C3BCFF] focus-visible:outline-none"
+              >
+                <BriefcaseBusiness className="size-3.5" aria-hidden="true" />
+                Manage jobs
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Stats */}
+        <div className="mt-4">
           <ApplicationsStats applications={rows} />
         </div>
 
-        <div className="mt-6">
+        {/* Toolbar */}
+        <div className="mt-5">
           <ApplicationsToolbar
             jobs={jobs}
             jobFilter={jobFilter}
@@ -251,11 +282,15 @@ export function ApplicationsView() {
           />
         </div>
 
-        <div className="mt-4 overflow-hidden rounded-xl border border-white/[0.07] bg-[#101014]">
+        {/* Applications list */}
+        <div className="mt-4 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0F0F13]">
           {isLoading ? (
-            <p className="p-10 text-center text-sm text-zinc-400">
-              Loading applications...
-            </p>
+            <div className="p-12 text-center">
+              <div className="mx-auto size-7 animate-spin rounded-full border-2 border-[#7C65FF] border-t-transparent" />
+              <p className="mt-3 text-sm text-zinc-400">
+                Loading applications...
+              </p>
+            </div>
           ) : error ? (
             <div className="p-10 text-center">
               <FileText
@@ -263,7 +298,7 @@ export function ApplicationsView() {
                 aria-hidden="true"
               />
 
-              <h2 className="mt-3 text-sm font-medium">
+              <h2 className="mt-3 text-sm font-semibold text-white">
                 Could not load applications
               </h2>
 
@@ -272,7 +307,7 @@ export function ApplicationsView() {
               <button
                 type="button"
                 onClick={() => setReloadToken((token) => token + 1)}
-                className="mt-4 inline-flex rounded-lg border border-white/10 px-4 py-2 text-xs text-zinc-300 transition-colors hover:border-white/20 hover:text-white"
+                className="mt-4 inline-flex h-9 items-center rounded-xl border border-white/10 bg-white/[0.03] px-4 text-xs font-medium text-zinc-200 transition-colors hover:border-white/25 hover:text-white"
               >
                 Try again
               </button>
@@ -284,7 +319,7 @@ export function ApplicationsView() {
                 aria-hidden="true"
               />
 
-              <h2 className="mt-3 text-sm font-medium">
+              <h2 className="mt-3 text-sm font-semibold text-white">
                 {hasFilters
                   ? "No matching applications"
                   : "No applications yet"}
@@ -304,7 +339,7 @@ export function ApplicationsView() {
                 onStatusChange={handleStatusChange}
               />
 
-              <ul className="divide-y divide-white/6 lg:hidden">
+              <ul className="divide-y divide-white/[0.06] lg:hidden">
                 {visibleRows.map((application) => (
                   <MobileApplicationCard
                     key={applicationKey(application)}

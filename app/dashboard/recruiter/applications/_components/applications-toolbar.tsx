@@ -13,7 +13,7 @@ import {
 
 import type { Job } from "../../_data/jobData"
 
-const selectContentClass = "border-white/10 bg-[#1C1C20] text-white"
+const selectContentClass = "border-white/10 bg-[#16161D] text-white"
 
 type ApplicationsToolbarProps = {
   jobs: Job[]
@@ -42,9 +42,9 @@ export function ApplicationsToolbar({
           type="search"
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
-          placeholder="Search candidates..."
+          placeholder="Search candidates or job titles..."
           aria-label="Search candidates"
-          className="border-white/10 bg-[#1C1C20] pl-9 text-white placeholder:text-zinc-500 focus-visible:ring-[#5C53FE]"
+          className="h-10 border-white/10 bg-[#111118] pl-9 text-sm text-white placeholder:text-zinc-500 focus-visible:border-[#7C65FF]/60 focus-visible:ring-[#7C65FF]/20"
         />
       </div>
 
@@ -54,7 +54,7 @@ export function ApplicationsToolbar({
           onValueChange={(value) => onJobFilterChange(value ?? "all")}
         >
           <SelectTrigger
-            className="w-full border-white/10 bg-[#1C1C20] text-white data-placeholder:text-zinc-500"
+            className="h-10 w-full border-white/10 bg-[#111118] text-xs text-white data-placeholder:text-zinc-500"
             aria-label="Filter by job"
           >
             <SelectValue placeholder="All jobs" />

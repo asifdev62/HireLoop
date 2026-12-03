@@ -8,7 +8,7 @@ import { sanitizeProfile } from "@/lib/profile"
 export type UpdateProfileResult = { ok: true } | { ok: false; message: string }
 
 /**
- * Saves the signed-in seeker's profile through the Express API.
+ * Saves the signed-in user's profile through the Express API.
  *
  * Only the whitelisted profile keys are sent: `sanitizeProfile` drops
  * everything else, so a crafted request cannot change the role, the email, or
@@ -20,8 +20,9 @@ export async function updateProfileAction(
 ): Promise<UpdateProfileResult> {
   const session = await requireSession()
 
-  if (session.user.role !== "seeker") {
-    return { ok: false, message: "Only students can edit a student profile" }
+  const role = session.user.role
+  if (role !== "seeker" && role !== "recruiter" && role !== "admin") {
+    return { ok: false, message: "You are not allowed to update this profile" }
   }
 
   const profile = sanitizeProfile(input)
@@ -55,9 +56,11 @@ export async function updateProfileAction(
   }
 
   // The dashboard greeting, completeness meter, and profile card all read this
-  // record, so refresh both routes instead of only the form.
+  // record, so refresh both seeker and recruiter routes.
   revalidatePath("/dashboard/seeker")
   revalidatePath("/dashboard/seeker/profile")
+  revalidatePath("/dashboard/recruiter")
+  revalidatePath("/dashboard/recruiter/profile")
 
   return { ok: true }
 }
