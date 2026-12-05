@@ -16,7 +16,7 @@ import {
 
 import { verifyCheckoutAction } from "@/lib/actions/payments"
 import { getSession } from "@/lib/core/server"
-import { stripe } from "@/lib/stripe"
+import { getStripe } from "@/lib/stripe"
 import { CopyButton, PrintReceiptButton } from "./_components/success-actions"
 
 type SuccessPageProps = {
@@ -40,7 +40,7 @@ export default async function SuccessPage({ searchParams }: SuccessPageProps) {
   let session: Stripe.Checkout.Session | null = null
 
   try {
-    session = await stripe.checkout.sessions.retrieve(sessionId, {
+    session = await getStripe().checkout.sessions.retrieve(sessionId, {
       expand: ["line_items", "payment_intent", "subscription"],
     })
   } catch (error) {

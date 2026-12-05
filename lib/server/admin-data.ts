@@ -13,7 +13,7 @@ import type {
 } from "@/lib/admin-types"
 import { MODERATION_STATUSES } from "@/lib/admin-types"
 import { readProfile, sanitizeProfile } from "@/lib/profile"
-import { stripe } from "@/lib/stripe"
+import { getStripe } from "@/lib/stripe"
 
 import { ApiError } from "./admin-auth"
 import { getDb } from "./mongo"
@@ -218,7 +218,7 @@ async function readStripeInfo(sessionId: string): Promise<StripeInfo | null> {
   const request = (async () => {
     try {
       const session = await Promise.race([
-        stripe.checkout.sessions.retrieve(sessionId),
+        getStripe().checkout.sessions.retrieve(sessionId),
         new Promise<never>((_, reject) => {
           const timer = setTimeout(
             () => reject(new Error("Stripe timeout")),

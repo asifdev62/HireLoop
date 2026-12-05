@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 
 import { getSession } from "@/lib/core/server"
-import { stripe } from "@/lib/stripe"
+import { getStripe } from "@/lib/stripe"
 
 const SEEKER_PRICE_ID = "price_1UbzBuRxznHYYJr5v2jrhb5M" // $20.00
 const RECRUITER_PRICE_ID = "price_1Uc8ZdRxznHYYJr5lHZd0xs3" // $50.00
@@ -44,7 +44,7 @@ export async function POST() {
     const priceId = isSubscription ? RECRUITER_PRICE_ID : SEEKER_PRICE_ID
     const mode = isSubscription ? "subscription" : "payment"
 
-    const session = await stripe.checkout.sessions.create({
+    const session = await getStripe().checkout.sessions.create({
       line_items: [
         {
           price: priceId,

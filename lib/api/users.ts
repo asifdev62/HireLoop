@@ -1,6 +1,6 @@
 import { headers } from "next/headers"
 
-import { auth } from "../auth"
+import { getAuth } from "../auth"
 import { getSession } from "../core/server"
 
 export const getusers = async () => {
@@ -12,7 +12,7 @@ export const getusers = async () => {
     throw new Error("Only admins can list users")
   }
 
-  const users = await auth.api.listUsers({
+  const users = await getAuth().api.listUsers({
     query: {
       sortBy: "name",
       sortDirection: "desc",

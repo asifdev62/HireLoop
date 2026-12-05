@@ -1,6 +1,6 @@
 import { createAuthClient } from "better-auth/react"
 import { adminClient, inferAdditionalFields } from "better-auth/client/plugins"
-import type { auth } from "./auth"
+import type { Auth } from "./auth"
 
 /**
  * No hardcoded baseURL: the client talks to the same origin it was served
@@ -8,5 +8,5 @@ import type { auth } from "./auth"
  * localhost.
  */
 export const authClient = createAuthClient({
-  plugins: [inferAdditionalFields<typeof auth>(), adminClient()],
+  plugins: [inferAdditionalFields<Auth>(), adminClient()],
 })

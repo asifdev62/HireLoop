@@ -3,8 +3,6 @@ import { MongoClient } from "mongodb"
 import { mongodbAdapter } from "@better-auth/mongo-adapter"
 import { admin } from "better-auth/plugins"
 
-const mongoUrl = process.env.MONGODB_URL
-const secret = process.env.BETTER_AUTH_SECRET
 // `.env` values can pick up trailing whitespace; a stray space here makes
 // every Origin check fail with INVALID_ORIGIN.
 const baseURL = (process.env.BETTER_AUTH_URL || "http://localhost:3000").trim()
@@ -35,17 +33,6 @@ const extraTrustedOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
   .map((origin) => origin.trim())
   .filter(Boolean)
 
-if (!mongoUrl) {
-  throw new Error("MONGODB_URL is required")
-}
-
-if (!secret) {
-  throw new Error("BETTER_AUTH_SECRET is required")
-}
-
-const client = new MongoClient(mongoUrl)
-const db = client.db("hireloopdb")
-
 /**
  * Public roles a user may pick for themselves at sign-up.
  * "admin" is deliberately missing: an account can only become an admin
@@ -66,154 +53,189 @@ function sanitizeRequestedRole(value: unknown) {
 const googleClientId = process.env.GOOGLE_CLIENT_ID
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET
 
-export const auth = betterAuth({
-  baseURL,
-  secret,
-  database: mongodbAdapter(db, {
-    client,
-  }),
-  emailAndPassword: {
-    enabled: true,
-    minPasswordLength: 8,
-    maxPasswordLength: 128,
-  },
-  account: {
-    accountLinking: {
+/**
+ * Builds the Better Auth instance from the current environment.
+ *
+ * It is created on first use, not at import time: `next build` imports every
+ * route module to collect page data, and a deployment build does not always
+ * expose runtime secrets (MongoDB URL, auth secret) to that step. Throwing at
+ * import time turned a missing variable into "Failed to collect page data".
+ */
+function createAuth() {
+  const mongoUrl = process.env.MONGODB_URL
+  const secret = process.env.BETTER_AUTH_SECRET
+
+  if (!mongoUrl) {
+    throw new Error("MONGODB_URL is required")
+  }
+
+  if (!secret) {
+    throw new Error("BETTER_AUTH_SECRET is required")
+  }
+
+  const client = new MongoClient(mongoUrl)
+  const db = client.db("hireloopdb")
+
+  return betterAuth({
+    baseURL,
+    secret,
+    database: mongodbAdapter(db, {
+      client,
+    }),
+    emailAndPassword: {
       enabled: true,
-      // Google has already verified ownership of its addresses, so a Google
-      // sign-in that matches an existing email/password account belongs to the
-      // same person. Without this Better Auth refuses the sign-in with
-      // `account_not_linked` instead of attaching Google to that account.
-      trustedProviders: ["google"],
-      // Email/password sign-ups here never verify their address (no mail
-      // sender is configured), so the default requirement of a verified local
-      // email rejects every existing account. This is the option's intended
-      // escape hatch; it is deprecated upstream and the gate becomes
-      // unconditional in a future Better Auth minor — revisit when email
-      // verification is wired up.
-      requireLocalEmailVerified: false,
-      // Keep the existing role/identity but refresh name and avatar from the
-      // Google profile when the provider is linked.
-      updateUserInfoOnLink: true,
+      minPasswordLength: 8,
+      maxPasswordLength: 128,
     },
-  },
-  session: {
-    // 7 days, refreshed at most once per day.
-    expiresIn: 60 * 60 * 24 * 7,
-    updateAge: 60 * 60 * 24,
-  },
-  advanced: {
-    defaultCookieAttributes: {
-      httpOnly: true,
-      sameSite: "lax",
-      // Derived from the URL the app is actually served from. Keying this off
-      // NODE_ENV broke `npm start` over plain http: browsers drop a Secure
-      // cookie on a non-loopback http origin, so sign-in "succeeded" and the
-      // session was never stored.
-      secure: baseURL.startsWith("https://"),
-      path: "/",
-    },
-    // Only trust proxy headers when the deployment explicitly opts in.
-    trustedProxyHeaders: process.env.TRUST_PROXY === "1",
-  },
-  trustedOrigins: Array.from(
-    new Set([baseURL, ...devLoopbackOrigins(baseURL), ...extraTrustedOrigins])
-  ),
-  rateLimit: {
-    enabled: true,
-    window: 60,
-    max: 30,
-    customRules: {
-      "/sign-in/email": { window: 60, max: 8 },
-      "/sign-up/email": { window: 60, max: 5 },
-      "/forget-password": { window: 60, max: 3 },
-      "/reset-password": { window: 60, max: 5 },
-    },
-  },
-  user: {
-    additionalFields: {
-      // The admin plugin owns the real `role` field and marks it `input: false`,
-      // so it can never be sent by a client. Sign-up therefore posts this
-      // separate field, which the create hook below converts into `role`.
-      requestedRole: {
-        type: "string",
-        required: false,
-        input: true,
-        // Never expose it in user/session responses.
-        returned: false,
+    account: {
+      accountLinking: {
+        enabled: true,
+        // Google has already verified ownership of its addresses, so a Google
+        // sign-in that matches an existing email/password account belongs to the
+        // same person. Without this Better Auth refuses the sign-in with
+        // `account_not_linked` instead of attaching Google to that account.
+        trustedProviders: ["google"],
+        // Email/password sign-ups here never verify their address (no mail
+        // sender is configured), so the default requirement of a verified local
+        // email rejects every existing account. This is the option's intended
+        // escape hatch; it is deprecated upstream and the gate becomes
+        // unconditional in a future Better Auth minor — revisit when email
+        // verification is wired up.
+        requireLocalEmailVerified: false,
+        // Keep the existing role/identity but refresh name and avatar from the
+        // Google profile when the provider is linked.
+        updateUserInfoOnLink: true,
       },
-      // Student/seeker profile. These are ordinary profile fields, not
-      // permissions. `input: false` keeps them off the generic Better Auth
-      // update endpoint so every write goes through the validated
-      // PATCH /users/me/profile route in the Express API.
-      headline: { type: "string", required: false, input: false },
-      phone: { type: "string", required: false, input: false },
-      location: { type: "string", required: false, input: false },
-      bio: { type: "string", required: false, input: false },
-      skills: { type: "string", required: false, input: false },
-      portfolioUrl: { type: "string", required: false, input: false },
-      linkedinUrl: { type: "string", required: false, input: false },
-      githubUrl: { type: "string", required: false, input: false },
-      resumeUrl: { type: "string", required: false, input: false },
-      companyName: { type: "string", required: false, input: false },
-      companyWebsite: { type: "string", required: false, input: false },
-      companySize: { type: "string", required: false, input: false },
-      industry: { type: "string", required: false, input: false },
     },
-  },
-  databaseHooks: {
+    session: {
+      // 7 days, refreshed at most once per day.
+      expiresIn: 60 * 60 * 24 * 7,
+      updateAge: 60 * 60 * 24,
+    },
+    advanced: {
+      defaultCookieAttributes: {
+        httpOnly: true,
+        sameSite: "lax",
+        // Derived from the URL the app is actually served from. Keying this off
+        // NODE_ENV broke `npm start` over plain http: browsers drop a Secure
+        // cookie on a non-loopback http origin, so sign-in "succeeded" and the
+        // session was never stored.
+        secure: baseURL.startsWith("https://"),
+        path: "/",
+      },
+      // Only trust proxy headers when the deployment explicitly opts in.
+      trustedProxyHeaders: process.env.TRUST_PROXY === "1",
+    },
+    trustedOrigins: Array.from(
+      new Set([baseURL, ...devLoopbackOrigins(baseURL), ...extraTrustedOrigins])
+    ),
+    rateLimit: {
+      enabled: true,
+      window: 60,
+      max: 30,
+      customRules: {
+        "/sign-in/email": { window: 60, max: 8 },
+        "/sign-up/email": { window: 60, max: 5 },
+        "/forget-password": { window: 60, max: 3 },
+        "/reset-password": { window: 60, max: 5 },
+      },
+    },
     user: {
-      create: {
-        before: async (user, context) => {
-          const data = { ...(user as Record<string, unknown>) }
-
-          // Only the admin-only endpoint may pick an arbitrary role. Every
-          // other path (sign-up, OAuth callback, ...) is forced to a public role.
-          if (context?.path === "/admin/create-user") {
-            return { data }
-          }
-
-          data.role = sanitizeRequestedRole(data.requestedRole)
-          // Store the sanitized value, not whatever the client asked for.
-          data.requestedRole = data.role
-
-          return { data }
+      additionalFields: {
+        // The admin plugin owns the real `role` field and marks it `input: false`,
+        // so it can never be sent by a client. Sign-up therefore posts this
+        // separate field, which the create hook below converts into `role`.
+        requestedRole: {
+          type: "string",
+          required: false,
+          input: true,
+          // Never expose it in user/session responses.
+          returned: false,
         },
-      },
-      update: {
-        before: async (user, context) => {
-          // The admin plugin checks permissions before it reaches this hook,
-          // so only those two endpoints may change a role.
-          const path = context?.path ?? ""
-
-          if (path === "/admin/set-role" || path === "/admin/update-user") {
-            return { data: user }
-          }
-
-          // Every other update (including the client-facing update-user
-          // endpoint) must not be able to change the role.
-          const rest = { ...(user as Record<string, unknown>) }
-          delete rest.role
-
-          return { data: rest }
-        },
+        // Student/seeker profile. These are ordinary profile fields, not
+        // permissions. `input: false` keeps them off the generic Better Auth
+        // update endpoint so every write goes through the validated
+        // PATCH /users/me/profile route in the Express API.
+        headline: { type: "string", required: false, input: false },
+        phone: { type: "string", required: false, input: false },
+        location: { type: "string", required: false, input: false },
+        bio: { type: "string", required: false, input: false },
+        skills: { type: "string", required: false, input: false },
+        portfolioUrl: { type: "string", required: false, input: false },
+        linkedinUrl: { type: "string", required: false, input: false },
+        githubUrl: { type: "string", required: false, input: false },
+        resumeUrl: { type: "string", required: false, input: false },
+        companyName: { type: "string", required: false, input: false },
+        companyWebsite: { type: "string", required: false, input: false },
+        companySize: { type: "string", required: false, input: false },
+        industry: { type: "string", required: false, input: false },
       },
     },
-  },
-  ...(googleClientId && googleClientSecret
-    ? {
-        socialProviders: {
-          google: {
-            clientId: googleClientId,
-            clientSecret: googleClientSecret,
+    databaseHooks: {
+      user: {
+        create: {
+          before: async (user, context) => {
+            const data = { ...(user as Record<string, unknown>) }
+
+            // Only the admin-only endpoint may pick an arbitrary role. Every
+            // other path (sign-up, OAuth callback, ...) is forced to a public role.
+            if (context?.path === "/admin/create-user") {
+              return { data }
+            }
+
+            data.role = sanitizeRequestedRole(data.requestedRole)
+            // Store the sanitized value, not whatever the client asked for.
+            data.requestedRole = data.role
+
+            return { data }
           },
         },
-      }
-    : {}),
-  plugins: [
-    admin({
-      defaultRole: "seeker",
-      adminRoles: ["admin"],
-    }),
-  ],
-})
+        update: {
+          before: async (user, context) => {
+            // The admin plugin checks permissions before it reaches this hook,
+            // so only those two endpoints may change a role.
+            const path = context?.path ?? ""
+
+            if (path === "/admin/set-role" || path === "/admin/update-user") {
+              return { data: user }
+            }
+
+            // Every other update (including the client-facing update-user
+            // endpoint) must not be able to change the role.
+            const rest = { ...(user as Record<string, unknown>) }
+            delete rest.role
+
+            return { data: rest }
+          },
+        },
+      },
+    },
+    ...(googleClientId && googleClientSecret
+      ? {
+          socialProviders: {
+            google: {
+              clientId: googleClientId,
+              clientSecret: googleClientSecret,
+            },
+          },
+        }
+      : {}),
+    plugins: [
+      admin({
+        defaultRole: "seeker",
+        adminRoles: ["admin"],
+      }),
+    ],
+  })
+}
+
+export type Auth = ReturnType<typeof createAuth>
+
+let cachedAuth: Auth | null = null
+
+/** The Better Auth instance, created once per server process. */
+export function getAuth(): Auth {
+  cachedAuth ??= createAuth()
+
+  return cachedAuth
+}

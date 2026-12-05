@@ -3,7 +3,7 @@ import "server-only"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
 
-import { auth } from "@/lib/auth"
+import { getAuth } from "@/lib/auth"
 
 /**
  * This module must never be imported by a client component. It reads the
@@ -21,8 +21,13 @@ export const API_BASE_URL =
 
 /** Reads the verified session from the request cookies. */
 export async function getSession() {
-  return auth.api.getSession({
-    headers: await headers(),
+  // Read the request headers first. Besides feeding Better Auth, this marks the
+  // calling route as dynamic before `getAuth()` needs any runtime secret, so a
+  // build without those secrets still prerenders correctly.
+  const requestHeaders = await headers()
+
+  return getAuth().api.getSession({
+    headers: requestHeaders,
   })
 }
 
