@@ -7,10 +7,8 @@ import { usePathname, useRouter } from "next/navigation"
 import { Avatar as AvatarPrimitive } from "@base-ui/react/avatar"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
 import {
-  Bell,
   LayoutDashboard,
   LogOut,
-  Mail,
   MenuIcon,
   User as UserIcon,
 } from "lucide-react"
@@ -107,16 +105,12 @@ function UserActions({
         type="button"
         aria-label="Messages"
         className={iconButtonClassName}
-      >
-        <Mail className="size-4.5" />
-      </button>
+      ></button>
       <button
         type="button"
         aria-label="Notifications"
         className={iconButtonClassName}
-      >
-        <Bell className="size-4.5" />
-      </button>
+      ></button>
       <PopoverPrimitive.Root open={popoverOpen} onOpenChange={setPopoverOpen}>
         <PopoverPrimitive.Trigger
           render={
@@ -157,7 +151,7 @@ function UserActions({
                   Dashboard
                 </Link>
                 <Link
-                  href="/profile"
+                  href={`${dashboardHref}/profile`}
                   onClick={() => {
                     setPopoverOpen(false)
                     onNavigate()
