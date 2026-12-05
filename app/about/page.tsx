@@ -99,12 +99,12 @@ const TEAM: TeamMember[] = [
   },
   {
     name: "Md Mehedi Hasan",
-    role: "CTO",
+    role: "Co-founder & CTO",
     initials: "MM",
     focus: "Platform & AI",
   },
   {
-    name: "Nupur Akter Nuri",
+    name: "Nupur Aktar Nuri",
     role: "Head of Product",
     initials: "NA",
     focus: "Candidate experience",
@@ -116,7 +116,7 @@ const TEAM: TeamMember[] = [
     focus: "Design systems",
   },
   {
-    name: "Sanjida Islam Riya",
+    name: "Sanjida Islam Semin",
     role: "Head of Talent",
     initials: "SI",
     focus: "Company vetting",
