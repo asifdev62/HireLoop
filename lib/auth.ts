@@ -111,6 +111,11 @@ function createAuth() {
       // 7 days, refreshed at most once per day.
       expiresIn: 60 * 60 * 24 * 7,
       updateAge: 60 * 60 * 24,
+      // Profile fields (name, photo, role) are written straight into the user
+      // record by the Express API, which Better Auth never sees. A cached
+      // session copy would keep serving the old avatar and role for days, so
+      // every session read goes to MongoDB instead.
+      cookieCache: { enabled: false },
     },
     advanced: {
       defaultCookieAttributes: {
