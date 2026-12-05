@@ -11,6 +11,10 @@ export const metadata: Metadata = {
   description: "Explore every open role on Hireloop in one place.",
 }
 
+// Session-aware page: never prerender it, or the no-store job fetch and the
+// session lookup below would abort the static render.
+export const dynamic = "force-dynamic"
+
 /** The API returns either an array of jobs or an object with a `jobs` array. */
 function toJobList(data: unknown): Job[] {
   if (Array.isArray(data)) return data as Job[]

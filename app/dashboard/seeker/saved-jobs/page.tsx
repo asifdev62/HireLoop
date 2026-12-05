@@ -10,6 +10,10 @@ export const metadata: Metadata = {
   description: "Every job you bookmarked, ready when you are.",
 }
 
+// Session-aware page: never prerender it, or the session lookup inside
+// `getSavedJobs` would abort the static render.
+export const dynamic = "force-dynamic"
+
 export default async function SavedJobsPage() {
   let jobs: SavedJob[] = []
   let loadError: string | null = null
