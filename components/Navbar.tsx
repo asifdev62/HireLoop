@@ -232,7 +232,7 @@ export default function Navbar() {
       {/* Main Navbar container matching Figma: 1320px wide, rounded-2xl, dark card #141418 */}
       <nav
         aria-label="Main"
-        className="mx-auto flex h-16 w-full max-w-[1320px] items-center justify-between rounded-2xl border border-white/[0.08] bg-[#141418]/95 px-5 shadow-[0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl sm:h-[72px] sm:px-7"
+        className="relative mx-auto flex h-16 w-full max-w-[1320px] items-center justify-between rounded-2xl border border-white/[0.08] bg-[#141418]/95 px-5 shadow-[0_1px_2px_rgba(0,0,0,0.3),inset_0_1px_0_rgba(255,255,255,0.04)] backdrop-blur-xl sm:h-[72px] sm:px-7"
       >
         {/* Logo on Left */}
         <Link
@@ -250,31 +250,30 @@ export default function Navbar() {
           />
         </Link>
 
-        {/* Right Navigation items matching Figma screenshot */}
-        <div className="hidden items-center gap-6 md:flex lg:gap-8">
-          {/* Links: Browse Jobs, Company, Pricing */}
-          <div className="flex items-center gap-6 lg:gap-7">
-            {navLinks.map((link) => {
-              const isActive = pathname === link.href
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={cn(
-                    "text-sm font-medium transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-[#5C53FE]/60 focus-visible:outline-none",
-                    isActive ? "font-semibold text-white" : "text-zinc-300"
-                  )}
-                >
-                  {link.label}
-                </Link>
-              )
-            })}
-          </div>
+        {/* Center navigation links */}
+        <div className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-6 lg:flex lg:gap-8">
+          {navLinks.map((link) => {
+            const isActive = pathname === link.href
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={cn(
+                  "text-sm font-medium transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-[#5C53FE]/60 focus-visible:outline-none",
+                  isActive ? "font-semibold text-white" : "text-zinc-300"
+                )}
+              >
+                {link.label}
+              </Link>
+            )
+          })}
+        </div>
 
+        {/* Auth section on the right */}
+        <div className="hidden items-center gap-4 lg:flex lg:gap-6">
           {/* Vertical Separator */}
           <Separator orientation="vertical" className="h-5 bg-white/20" />
 
-          {/* Auth Section */}
           {isPending ? (
             <div
               aria-hidden="true"
@@ -319,7 +318,7 @@ export default function Navbar() {
                 variant="ghost"
                 size="icon"
                 aria-label="Open menu"
-                className="cursor-pointer text-white hover:bg-white/10 hover:text-white md:hidden"
+                className="cursor-pointer text-white hover:bg-white/10 hover:text-white lg:hidden"
               />
             }
           >
