@@ -92,37 +92,37 @@ const MILESTONES: Milestone[] = [
 
 const TEAM: TeamMember[] = [
   {
-    name: "Ayesha Rahman",
+    name: "Md Asif Ali",
     role: "Co-founder & CEO",
-    initials: "AR",
+    initials: "MA",
     focus: "Product strategy",
   },
   {
-    name: "Tanvir Ahmed",
-    role: "Co-founder & CTO",
-    initials: "TA",
+    name: "Md Mehedi Hasan",
+    role: "CTO",
+    initials: "MM",
     focus: "Platform & AI",
   },
   {
-    name: "Nusrat Jahan",
+    name: "Nupur Akter Nuri",
     role: "Head of Product",
-    initials: "NJ",
+    initials: "NA",
     focus: "Candidate experience",
   },
   {
-    name: "Rifat Hossain",
+    name: "Sumaiya Islam Riya",
     role: "Design Lead",
-    initials: "RH",
+    initials: "SI",
     focus: "Design systems",
   },
   {
-    name: "Farah Khan",
+    name: "Sanjida Islam Riya",
     role: "Head of Talent",
-    initials: "FK",
+    initials: "SI",
     focus: "Company vetting",
   },
   {
-    name: "Sabbir Alam",
+    name: "Safwan Adnan Mahim",
     role: "Engineering Lead",
     initials: "SA",
     focus: "Applications & search",
@@ -245,11 +245,11 @@ export default function AboutPage() {
             </blockquote>
             <figcaption className="mt-6 flex items-center gap-3 border-t border-white/10 pt-5">
               <span className="flex size-10 items-center justify-center rounded-full bg-[#5C53FE]/15 text-sm font-semibold text-[#A79FFF]">
-                AR
+                MA
               </span>
               <span>
                 <span className="block text-sm font-semibold text-white">
-                  Ayesha Rahman
+                  Md Asif Ali
                 </span>
                 <span className="block text-xs text-zinc-500">
                   Co-founder &amp; CEO
