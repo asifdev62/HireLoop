@@ -9,7 +9,7 @@ export default function Loading() {
     >
       <span className="sr-only">Loading...</span>
 
-      {/* Ambient purple glow */}
+      
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(92,83,254,0.18),transparent_65%)]"
