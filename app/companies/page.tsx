@@ -191,7 +191,7 @@ const STATS = [
 
 export default function CompaniesPage() {
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-black text-white">
+    <main className="relative isolate min-h-screen overflow-x-clip bg-black text-white">
       <Navbar />
 
       <div

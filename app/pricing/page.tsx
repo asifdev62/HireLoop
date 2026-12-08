@@ -7,7 +7,7 @@ import { PricingCards } from "@/components/Pricing"
 
 export default function PricingPage() {
   return (
-    <main className="relative isolate min-h-screen overflow-hidden bg-black text-white">
+    <main className="relative isolate min-h-screen overflow-x-clip bg-black text-white">
       <Navbar />
 
       {/* Soft purple ambience behind the header */}
