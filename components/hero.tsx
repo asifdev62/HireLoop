@@ -1,9 +1,10 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useTransition } from "react"
 import Image from "next/image"
+import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
-import { MapPin, Search } from "lucide-react"
+import { Loader2, MapPin, Search } from "lucide-react"
 
 const trendingPositions = [
   "Product Designer",
@@ -37,11 +38,36 @@ const statCardVariant = {
 }
 
 export default function Hero() {
+  const router = useRouter()
+  const [isPending, startTransition] = useTransition()
   const [role, setRole] = useState("")
   const [location, setLocation] = useState("")
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()
+
+    const params = new URLSearchParams()
+    const searchTerm = role.trim()
+    const locationTerm = location.trim()
+
+    if (searchTerm) {
+      params.set("search", searchTerm)
+    }
+
+    if (locationTerm) {
+      // "Remote" is a work-mode switch, not a location string.
+      if (locationTerm.toLowerCase() === "remote") {
+        params.set("isRemote", "true")
+      } else {
+        params.set("location", locationTerm)
+      }
+    }
+
+    const query = params.toString()
+
+    startTransition(() => {
+      router.push(query ? `/browse-jobs?${query}` : "/browse-jobs")
+    })
   }
 
   return (
@@ -138,10 +164,15 @@ export default function Hero() {
               {/* Search Button */}
               <button
                 type="submit"
-                aria-label="Search jobs"
-                className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#5C53FE] text-white shadow-[0_0_20px_rgba(92,83,254,0.4)] transition-all hover:bg-[#4f46e5] active:scale-95 sm:size-11 sm:rounded-full"
+                aria-label={isPending ? "Searching jobs" : "Search jobs"}
+                disabled={isPending}
+                className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-[#5C53FE] text-white shadow-[0_0_20px_rgba(92,83,254,0.4)] transition-all hover:bg-[#4f46e5] active:scale-95 disabled:cursor-wait disabled:opacity-80 sm:size-11 sm:rounded-full"
               >
-                <Search className="size-4.5 text-white" />
+                {isPending ? (
+                  <Loader2 className="size-4.5 animate-spin text-white" />
+                ) : (
+                  <Search className="size-4.5 text-white" />
+                )}
               </button>
             </div>
           </form>

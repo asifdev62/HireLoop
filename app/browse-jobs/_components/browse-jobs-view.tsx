@@ -20,7 +20,7 @@
 
 import { useState } from "react"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { BriefcaseBusiness } from "lucide-react"
+import { BriefcaseBusiness, MapPin, X } from "lucide-react"
 
 import {
   JOB_CATEGORIES,
@@ -108,6 +108,9 @@ export function BrowseJobsView({
   const [sortBy, setSortBy] = useState(SORT_OPTIONS[0].value)
   const [page, setPage] = useState(1)
 
+  // The jobs API has no location filter, so this one runs in the browser.
+  const locationQuery = (searchParams.get("location") ?? "").trim()
+
   // One selected value per group, read straight from the URL.
   const filters: SelectedFilters = {
     jobType: searchParams.get("jobType"),
@@ -122,6 +125,9 @@ export function BrowseJobsView({
     const search = searchParams.get("search")
     if (search) params.set("search", search)
 
+    // Keep the location filter too (it is applied client-side).
+    if (locationQuery) params.set("location", locationQuery)
+
     // Filters are single-select, so clicking the selected option clears it.
     const isSelected = filters[groupId] === value
 
@@ -135,6 +141,16 @@ export function BrowseJobsView({
     }
 
     // A new filter means the old page number no longer makes sense.
+    setPage(1)
+
+    const query = params.toString()
+    router.push(query ? `${pathname}?${query}` : pathname, { scroll: false })
+  }
+
+  function handleClearLocation() {
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete("location")
+
     setPage(1)
 
     const query = params.toString()
@@ -186,11 +202,25 @@ export function BrowseJobsView({
     },
   ]
 
+  // The API cannot filter by location, so narrow the fetched jobs here.
+  const normalizedLocation = locationQuery.toLowerCase()
+  const visibleLocationJobs = normalizedLocation
+    ? jobs.filter((job) =>
+        (job.location ?? "").toLowerCase().includes(normalizedLocation)
+      )
+    : jobs
+
   // Show only the jobs for the current page.
-  const totalPages = Math.max(1, Math.ceil(jobs.length / PAGE_SIZE))
+  const totalPages = Math.max(
+    1,
+    Math.ceil(visibleLocationJobs.length / PAGE_SIZE)
+  )
   const currentPage = Math.min(page, totalPages)
   const startIndex = (currentPage - 1) * PAGE_SIZE
-  const visibleJobs = jobs.slice(startIndex, startIndex + PAGE_SIZE)
+  const visibleJobs = visibleLocationJobs.slice(
+    startIndex,
+    startIndex + PAGE_SIZE
+  )
 
   return (
     <div className="mx-auto w-full max-w-[1200px] px-4 pt-6 pb-16 sm:px-6 lg:px-8">
@@ -207,13 +237,31 @@ export function BrowseJobsView({
         />
 
         <section aria-label="Job results">
+          {locationQuery && (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#5C53FE]/30 bg-[#5C53FE]/10 py-1 pr-1 pl-3 text-xs text-zinc-300">
+                <MapPin className="size-3 text-[#A79EFF]" aria-hidden="true" />
+                <span className="text-zinc-500">Location:</span>
+                <span className="font-medium text-white">{locationQuery}</span>
+                <button
+                  type="button"
+                  onClick={handleClearLocation}
+                  aria-label={`Clear location filter ${locationQuery}`}
+                  className="ml-1 inline-flex size-5 cursor-pointer items-center justify-center rounded-full text-zinc-400 transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-[#5C53FE]/60 focus-visible:outline-none"
+                >
+                  <X className="size-3" aria-hidden="true" />
+                </button>
+              </span>
+            </div>
+          )}
+
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <h2 className="text-sm font-medium text-zinc-300">
               Found{" "}
               <span className="font-semibold text-white">
-                {jobs.length.toLocaleString()}
+                {visibleLocationJobs.length.toLocaleString()}
               </span>{" "}
-              Professional {jobs.length === 1 ? "Job" : "Jobs"}
+              Professional {visibleLocationJobs.length === 1 ? "Job" : "Jobs"}
             </h2>
 
             <label className="flex items-center gap-2 text-xs text-zinc-500">
